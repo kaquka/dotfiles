@@ -1,21 +1,26 @@
-function claude-full --description 'Claude con MCP extra de ~/.claude/mcp-extra.json: todos o solo los grupos que pidas'
-    # Por defecto cada sesión solo carga mysql-dev; el resto vive en ~/.claude/mcp-extra.json
-    # (fuera de git: tiene credenciales). Un MCP no se puede cargar a media sesión: sal y
-    # reabre con `claude-full <grupos> -c` para seguir la misma conversación.
+function claude-full --description 'Claude con MCP extra de ~/.claude/mcp-extra.json (playwright): todos o solo los que pidas'
+    # Los MCP de BD (postgres-*, mysql-*) ya se cargan en TODAS las sesiones desde
+    # ~/.claude.json detrás de mcp-lazy: el server real arranca con la primera consulta
+    # y se apaga tras 10 min sin uso. Aquí solo quedan los MCP extra pesados.
+    # Un MCP no se puede cargar a media sesión: sal y reabre con `claude-full <grupos> -c`.
     #
     #   claude-full                    todos los extra
-    #   claude-full postgres -c        solo los Postgres kz-* dev, retomando la conversación
-    #   claude-full postgres prod -r   varios grupos; lo que no es grupo se le pasa a claude
+    #   claude-full playwright -c      solo playwright, retomando la conversación
     #
-    # Grupos: postgres (kz-* dev) · prod (mysql-prod, postgres-kibot-prod) · postman
-    #         playwright · promotions (mysql-promotions-dev) · local (mysql-local) · all
-    set -l known postgres prod postman playwright promotions local all
+    # Grupos: playwright · all
+    # Los grupos viejos (postgres, prod, promotions, local, postman) se aceptan y se ignoran.
+    set -l known playwright all
+    set -l legacy postgres prod promotions local postman
     set -l groups
+    set -l legacy_seen 0
     set -l rest
     set -l parsing 1
     for a in $argv
         if test $parsing = 1; and contains -- $a $known
             set -a groups $a
+        else if test $parsing = 1; and contains -- $a $legacy
+            set legacy_seen 1
+            echo "claude-full: '$a' ya se carga siempre (mcp-lazy en ~/.claude.json); se ignora" >&2
         else
             set parsing 0
             set -a rest $a
@@ -27,33 +32,26 @@ function claude-full --description 'Claude con MCP extra de ~/.claude/mcp-extra.
         echo "claude-full: no existe $src" >&2
         return 1
     end
-    if test (count $groups) -eq 0; or contains -- all $groups
+    if test (count $groups) -eq 0
+        if test $legacy_seen = 1
+            # Solo se pidieron grupos viejos: ya están cargados, no hace falta config extra.
+            claude $rest
+        else
+            claude --mcp-config $src $rest
+        end
+        return
+    end
+    if contains -- all $groups
         claude --mcp-config $src $rest
         return
     end
 
-    set -l names
-    for g in $groups
-        switch $g
-            case postgres
-                set -a names postgres-session-dev postgres-spatial-dev postgres-pricing-dev postgres-financial-dev postgres-hotpath-dev
-            case prod
-                set -a names mysql-prod postgres-kibot-prod
-            case promotions
-                set -a names mysql-promotions-dev
-            case local
-                set -a names mysql-local
-            case '*'
-                set -a names $g
-        end
-    end
-
-    # El filtrado lleva credenciales: archivo privado en ~/.cache, nunca como argumento visible en ps.
+    # El filtrado puede llevar credenciales: archivo privado en ~/.cache, nunca como argumento visible en ps.
     set -l dir ~/.cache/claude-mcp
     mkdir -p $dir
     chmod 700 $dir
     set -l out $dir/(string join - $groups).json
-    set -l keep (printf '%s\n' $names | jq -R . | jq -sc .)
+    set -l keep (printf '%s\n' $groups | jq -R . | jq -sc .)
     touch $out
     chmod 600 $out
     jq --argjson keep $keep '{mcpServers: (.mcpServers | with_entries(select(.key as $k | $keep | index($k))))}' $src >$out
