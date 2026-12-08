@@ -534,11 +534,30 @@ WM_OWNED = os.path.join(CACHE, "wm-owned.json")
 WM_STATUS = {"waiting": "waiting", "working": "working", "done": "done", "down": "waiting"}
 
 
+# Todos los servidores van a una sola sección del panel de workmux: su registro apunta a este
+# directorio (workmux agrupa por el workdir del registro) y la tarjeta nombra el servicio.
+WM_SRV_DIR = os.path.expanduser("~/.local/state/claude-radar/localhost")
+
+
+def srv_name(d):
+    """Servicio que corre el pane: carpeta del servicio (o repo/tarea si es un worktree de wm: .../_wt/<repo>/<tarea>)."""
+    path = d["path"].rstrip("/")
+    parts = path.split("/")
+    if "_wt" in parts:
+        i = parts.index("_wt")
+        if len(parts) > i + 2:
+            return "%s/%s" % (parts[i + 1], parts[i + 2])
+    return os.path.basename(path) or "~"
+
+
 def srv_title(d):
+    # empieza con ":puerto" (window-label.sh lo usa para reconocer servidores)
+    name, task = srv_name(d), d["task"] or d["cmd"]
+    label = name if task in (name, "", None) else "%s · %s" % (name, task)
     if d["kind"] == "srv":
         mark = "" if d["healthy"] is not False else " · no responde"
-        return ":%s · %s%s" % (d["port"], d["task"] or d["cmd"], mark)
-    return ":%s · %s caído" % (d["port"], d["task"] or d["cmd"])
+        return ":%s %s%s" % (d["port"], label, mark)
+    return ":%s %s · caído" % (d["port"], label)
 
 
 def wm_sync(panes):
@@ -575,14 +594,18 @@ def wm_sync(panes):
             continue
         if not mine and os.path.exists(f):
             continue
-        sig = "%s|%s|%s|%s" % (kind, status, title, d["cmd"])
+        workdir = d["path"]
+        if kind in ("grok", "copilot"):
+            os.makedirs(WM_SRV_DIR, exist_ok=True)
+            workdir = WM_SRV_DIR
+        sig = "%s|%s|%s|%s|%s" % (kind, status, title, d["cmd"], workdir)
         keep[d["id"]] = sig
         if owned.get(d["id"]) == sig and os.path.exists(f):
             continue
         ts = int(d["since"] or time.time())
         rec = {
             "pane_key": {"backend": "tmux", "instance": sock, "pane_id": d["id"]},
-            "workdir": d["path"], "status": status, "status_ts": ts, "activity_ts": int(time.time()),
+            "workdir": workdir, "status": status, "status_ts": ts, "activity_ts": int(time.time()),
             "pane_title": title, "pane_pid": int(tmux("display", "-p", "-t", d["id"], "#{pane_pid}").strip() or 0),
             "command": d["cmd"], "updated_ts": int(time.time()), "window_name": d["window_name"],
             "session_name": d["session"], "boot_id": boot, "agent_kind": kind,

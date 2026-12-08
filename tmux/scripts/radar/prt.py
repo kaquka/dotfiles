@@ -110,6 +110,48 @@ query($open: String!, $revreq: String!, $revby: String!, $merged: String!, $clos
   rateLimit { cost remaining resetAt }
 }
 """
+# La consulta completa pasa de los ~10 s que GitHub da a una llamada GraphQL y
+# responde 502. Se parte en llamadas que corren en paralelo: una ligera
+# (viewer, merged, closed, known, rateLimit) y una por cada búsqueda pesada.
+QUERY_LIGHT = LIGHT + """
+query($merged: String!, $closed: String!, $ids: [ID!]!) {
+  viewer { login }
+  merged: search(query: $merged, type: ISSUE, first: 100) { nodes { ...L } }
+  closed: search(query: $closed, type: ISSUE, first: 50) { nodes { ...L } }
+  known: nodes(ids: $ids) { ...L }
+  rateLimit { cost remaining resetAt }
+}
+"""
+QUERY_HEAVY = FRAGMENT + """
+query($q: String!) { s: search(query: $q, type: ISSUE, first: 50) { nodes { ...F } } }
+"""
+
+
+def gql_main(variables):
+    """Lo mismo que gql(QUERY, variables), en llamadas paralelas; falla si falla cualquiera."""
+    jobs = {"_light": (QUERY_LIGHT, {k: variables[k] for k in ("merged", "closed", "ids")})}
+    for key in ("open", "revreq", "revby"):
+        jobs[key] = (QUERY_HEAVY, {"q": variables[key]})
+    out, errs = {}, []
+
+    def run(key):
+        query, vs = jobs[key]
+        try:
+            out[key] = gql(query, vs).get("data") or {}
+        except Exception as e:  # noqa: BLE001
+            errs.append("%s: %s" % (key, e))
+
+    threads = [threading.Thread(target=run, args=(k,), daemon=True) for k in jobs]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(70)
+    if errs or len(out) != len(jobs):
+        raise RuntimeError("; ".join(errs) or "gh: sin respuesta")
+    data = dict(out["_light"])
+    for key in ("open", "revreq", "revby"):
+        data[key] = out[key].get("s") or {}
+    return {"data": data}
 
 ME_NAMES = set()
 REL_FRAGMENT = """
@@ -248,7 +290,7 @@ def fetch():
         days = RECENT_DAYS if known else BOOT_DAYS
         since = datetime.fromtimestamp(now - days * 86400, timezone.utc).strftime("%Y-%m-%d")
         ids = sorted(known, key=lambda i: -(known[i].get("_first_seen") or 0))[:100]
-        data = gql(QUERY, {
+        data = gql_main({
             "open": "is:pr is:open author:@me archived:false",
             "revreq": "is:pr is:open archived:false review-requested:@me",
             "revby": "is:pr is:open archived:false reviewed-by:@me -author:@me",
