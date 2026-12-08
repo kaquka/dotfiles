@@ -109,8 +109,10 @@ def main():
     win = rows[0][3]
     if scope == "pane":
         tmux("kill-pane", "-t", target)
-        left = tmux("list-panes", "-t", win, "-F", "#{pane_current_command}").split()
-        if left and all(c == "workmux" for c in left):
+        # ¿solo quedan sidebars (workmux / barra del radar)? → cerrar la ventana;
+        # tmux salta a otra ventana o, si era la última, a otra sesión activa.
+        left = tmux("list-panes", "-t", win, "-F", "#{pane_current_command}:#{@radar_sidebar}").split()
+        if left and all(c.startswith("workmux:") or c.endswith(":1") for c in left):
             tmux("kill-window", "-t", win)
     elif scope == "window":
         tmux("kill-window", "-t", target)

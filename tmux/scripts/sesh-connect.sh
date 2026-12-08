@@ -135,6 +135,27 @@ def has_session(target: str) -> bool:
     )
 
 
+def session_for_path(target: str):
+    """Si target es una ruta (p.ej. entrada de zoxide) y ya hay una sesión tmux
+    abierta en esa ruta, regresa su nombre. Evita 'duplicate session' de sesh."""
+    if not (target.startswith("/") or target.startswith("~")):
+        return None
+    path = os.path.realpath(os.path.expanduser(target))
+    proc = run(
+        TMUX_BIN,
+        "list-sessions",
+        "-F",
+        "#{session_name}\t#{session_path}",
+        check=False,
+        capture=True,
+    )
+    for line in (proc.stdout or "").splitlines():
+        name, _, spath = line.partition("\t")
+        if spath and os.path.realpath(spath) == path:
+            return name
+    return None
+
+
 def switch_or_attach(target: str):
     if os.getenv("SESH_CONNECT_NO_ATTACH") == "1":
         return
@@ -365,6 +386,11 @@ def main():
 
     if has_session(target):
         switch_or_attach(target)
+        return 0
+
+    existing = session_for_path(target)
+    if existing:
+        switch_or_attach(existing)
         return 0
 
     session = resolve_session(target)
