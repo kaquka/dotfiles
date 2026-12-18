@@ -173,6 +173,11 @@ de `~/.config/herdr-app` es estado de la app.
     Para pi necesita la extensión `herdr/pi/herdr-sleep-session.ts`.
   - `safe-close`, `sheet-tabs-local`, `menu-local`: confirmación al cerrar una pestaña con
     un agente, desde `cmd-x`, la ✕ o el menú contextual.
+  - `sheet-side-local`: la barra lateral de Herdr con los estados como workmux (● trabajando,
+    ◆ te necesita, ◉ terminó, ○ inactivo).
+  - `better-alerts`: notificaciones de macOS cuando un agente te necesita o termina sin que
+    lo veas; un clic abre el agente. Su notificador se compila con
+    `herdr/better-alerts-helper/build.sh` (no se versiona el binario).
 - **TUI** (`herdr/`): plantilla de config y plugin de PRs (`herdr/plugins/prs`).
 - **Hooks de Claude** (`herdr/hooks/`) para el estado de los agentes en herdr, y
   `herdr-core/config.toml` para que las terminales abran fish.

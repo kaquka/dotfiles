@@ -216,7 +216,7 @@
           "id": "sidebar-top",
           "type": "block",
           "content": {
-            "mod": "sheet-side",
+            "mod": "sheet-side-local",
             "props": {
               "part": "top"
             }
@@ -234,7 +234,7 @@
               "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "sheet-side",
+                "mod": "sheet-side-local",
                 "props": {
                   "part": "spaces"
                 }
@@ -248,7 +248,7 @@
               "id": "agents",
               "type": "block",
               "content": {
-                "mod": "sheet-side",
+                "mod": "sheet-side-local",
                 "props": {
                   "part": "agents"
                 }
@@ -293,7 +293,7 @@
           "id": "sidebar-footer",
           "type": "block",
           "content": {
-            "mod": "sheet-side",
+            "mod": "sheet-side-local",
             "props": {
               "part": "foot"
             }
@@ -476,5 +476,15 @@
     12,
     16
   ],
-  "preview": "mods/sheet-tabs/preview.svg"
+  "preview": "mods/sheet-tabs/preview.svg",
+  "floating": [
+    {
+      "id": "better-alerts",
+      "content": {
+        "mod": "better-alerts"
+      },
+      "edge": "bottom",
+      "align": "end"
+    }
+  ]
 }

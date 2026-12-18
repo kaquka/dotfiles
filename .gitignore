@@ -64,6 +64,7 @@ __pycache__/
 # herdr-app escribe estos en cada mod; *.orig son los originales de upstream antes del parche
 herdr-app/mods/*/jsconfig.json
 herdr-app/mods/*/*.d.ts
+herdr-app/mods/*/bin/
 *.orig
 *.pyc
 fish/fish_variables
