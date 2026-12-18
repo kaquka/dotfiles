@@ -1,11 +1,12 @@
 // Buscador de repos: escribe parte del nombre, alias o rama y Enter te lleva a su space, o lo crea.
 // Cmd+Enter lo abre con el agente que toca según la carpeta (~/.config/harness/map.conf).
+// Si el repo ya tiene space, debajo sale "＋ Nuevo space en <repo>" para abrir otro aparte.
 // props: { q } texto inicial.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { appHome, checking, closeOverlay, exec, home, props, run, spaces, theme } from "herdr";
 
-const ROWS = 11;
+const ROWS = 12;
 const recents = () => JSON.parse(localStorage.getItem("recents") ?? "{}");
 const clean = (p) => (p ?? "").replace(/\/+$/, "");
 
@@ -56,7 +57,8 @@ export default class Repos extends View {
     };
     return list.map((r) => ({ ...r, score: score(r) })).filter((r) => r.score >= 0).sort((a, b) =>
       a.score - b.score || !!b.space - !!a.space || (seen[b.path] ?? 0) - (seen[a.path] ?? 0) ||
-      !!a.worktree - !!b.worktree || !!b.aliases.length - !!a.aliases.length || (a.space && b.space ? a.space.index - b.space.index : 0));
+      !!a.worktree - !!b.worktree || !!b.aliases.length - !!a.aliases.length || (a.space && b.space ? a.space.index - b.space.index : 0))
+      .flatMap((r) => r.space ? [r, { ...r, fresh: true }] : [r]);
   }
 
   go(r, agent) {
@@ -64,7 +66,13 @@ export default class Repos extends View {
     localStorage.setItem("recents", JSON.stringify({ ...recents(), [r.path]: Date.now() }));
     this.close();
     const argv = agent ? { argv: [`${home()}/.config/harness/agent`] } : {};
-    if (!r.space) run("space.new", { name: r.name, folder: r.path, machine: "", ...argv });
+    if (r.fresh) {
+      // Otro space del mismo repo, con nombre distinto para no confundirlos en la barra lateral.
+      const taken = new Set(spaces().map((s) => s.name));
+      let n = 2;
+      while (taken.has(`${r.name} ${n}`)) n++;
+      run("space.new", { name: `${r.name} ${n}`, folder: r.path, machine: "", ...argv });
+    } else if (!r.space) run("space.new", { name: r.name, folder: r.path, machine: "", ...argv });
     else {
       // Si el repo ya tiene space, abre otra pestaña ahí (fish, o el agente con shift).
       run("space.select", { id: r.space.id });
@@ -73,6 +81,11 @@ export default class Repos extends View {
   }
 
   row(r, on, t) {
+    if (r.fresh) return h_flex().id(`n-${r.path}`).w_full().h(28).pl(27).pr(10).gap(8).items_center().rounded(7).cursor_pointer()
+      .when(on, (e) => e.bg(t.selected)).hover((s) => s.bg(on ? t.selected : t.hover))
+      .on_click((e) => this.go(r, e.modifiers?.platform))
+      .child(div().flex_none().text_size(13).text_color(on ? t.accent : t.dim).child("＋"))
+      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(on ? t.foreground : t.muted).child(`Nuevo space en ${r.name}`));
     const sub = [r.worktree ? `worktree de ${r.worktree}` : r.where, r.branch].filter(Boolean).join(" · ");
     return h_flex().id(`r-${r.path}`).w_full().h(38).px(10).gap(10).items_center().rounded(7).cursor_pointer()
       .when(on, (e) => e.bg(t.selected)).hover((s) => s.bg(on ? t.selected : t.hover))
@@ -109,6 +122,7 @@ export default class Repos extends View {
         .children(rows.length ? rows.slice(from, from + ROWS).map((r, i) => this.row(r, from + i === this.at, t))
           : [div().p(10).text_color(t.dim).child(this.error ? `No pude leer los repos: ${this.error}` : this.repos ? "Ningún repo coincide." : "Leyendo repos…")]))
       .child(h_flex().flex_none().px(10).gap(14).text_size(11).text_color(t.dim)
-        .child(sel?.space ? "↵ ir" : "↵ abrir").child("⌘↵ con su agente").child(div().flex_1()).child(`${rows.length} repos`));
+        .child(sel?.fresh || !sel?.space ? "↵ nuevo space" : "↵ pestaña en su space").child("⌘↵ con su agente").child(div().flex_1())
+        .child(`${rows.filter((r) => !r.fresh).length} repos`));
   }
 }

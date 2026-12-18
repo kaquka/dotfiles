@@ -157,7 +157,7 @@ de `~/.config/herdr-app` es estado de la app.
 
   | Tecla | Acción |
   |---|---|
-  | `cmd-w` | Buscador de repos (entiende los alias de `wm`); si el repo ya tiene space, abre otra pestaña ahí |
+  | `cmd-w` | Buscador de repos (entiende los alias de `wm`); si el repo ya tiene space, abre otra pestaña ahí o, con "＋ Nuevo space", otro space aparte |
   | `cmd-n` / `cmd-t` | Pestaña nueva con fish / space nuevo |
   | `cmd-x` | Cerrar pestaña (pregunta si tiene un agente) |
   | `cmd-shift-a` | Pestaña con el agente que toca según la carpeta (harness) |
