@@ -16,6 +16,13 @@ const EDGES = /^[\s│┃║|╭╰>❯●○◆⏺•*\-]+|[\s│┃║|╮╯]
 // rules. Claude Code's "✻ Worked for 12s", "⏵⏵ auto mode", "⎿ Read …" and its notices that say
 // how to turn them off; Codex's "› " prompt.
 const CHROME = /^\s*(?:[❯›>$]|[⏵✻※⎿]|\[hc\]|[─━═╌┄\-_\s]*$)|shift\+tab|esc to |turn off (?:with|recaps)|\? for shortcuts|ctrl\+[a-z] to/i;
+// [local] A horizontal rule: a line that is only box-drawing dashes. Claude Code and Pi frame
+// their prompt between two of them and put a status footer below, so the reply ends above the
+// lowest group of rules. RULE_RUN strips stray runs left inside a line.
+const RULE = /^[\s─━═╌┄╍┈┉\-_]*[─━═╌┄╍┈┉]{3,}[\s─━═╌┄╍┈┉\-_]*$/;
+const RULE_RUN = /[─━═╌┄╍┈┉]{3,}/g;
+// [local] Most lines a prompt box between two rules may span.
+const PROMPT_BOX = 12;
 // The person's own prompt line, above which an agent's reply can't have begun.
 const PROMPT = /^\s*[❯›]\s/;
 // A reply's first line. Not a tool call such as "⏺ Bash(npm test)".
@@ -44,7 +51,7 @@ function lines(screen) {
 }
 
 function clean(line) {
-  return line.replace(EDGES, "").replace(/\s+/g, " ").trim();
+  return line.replace(RULE_RUN, " ").replace(EDGES, "").replace(/\s+/g, " ").trim();
 }
 
 function cut(text, max = MESSAGE_MAX) {
@@ -70,6 +77,15 @@ export function question(screen) {
 export function result(screen) {
   const all = lines(screen);
   let end = all.length - 1;
+  // [local] Skip the prompt box and footer: from the lowest rule, up to the rule that opens the
+  // box (the prompt between them may hold typed text), then any blank lines and rules above.
+  let rule = -1;
+  for (let i = end; i >= 0; i--) if (RULE.test(all[i])) { rule = i; break; }
+  for (let i = rule - 1; rule > 0 && i >= Math.max(0, rule - PROMPT_BOX); i--) {
+    if (RULE.test(all[i])) { rule = i; break; }
+  }
+  while (rule > 0 && (RULE.test(all[rule - 1]) || !all[rule - 1].trim())) rule--;
+  if (rule > 0) end = rule - 1;
   while (end >= 0 && (CHROME.test(all[end]) || !/\p{L}/u.test(all[end]))) end--;
   if (end < 0) return null;
   let start = end;
@@ -78,7 +94,7 @@ export function result(screen) {
     if (REPLY.test(all[i])) { start = i; break; }
   }
   const text = all.slice(start, end + 1).map(clean).filter(Boolean).join(" ");
-  return text ? cut(text) : null;
+  return text && /\p{L}/u.test(text) ? cut(text) : null;
 }
 
 export function message(agent, screen) {
