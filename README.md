@@ -51,6 +51,8 @@ Targets sueltos: `make brew-bundle`, `make dev-dirs`, `make links`, `make tmux-p
 | `scripts/dev-dirs.local` | — | Carpetas extra a crear (una por línea) |
 | `~/.config/workmux/config.yaml` | `workmux/config.example.yaml` | Config de workmux (dónde caen los worktrees, panel) |
 | `harness/map.conf` | `harness/map.example.conf` | Qué agente (claude, pi…) abre cada carpeta |
+| `~/.config/herdr/config.toml` | `herdr/config.example.toml` | herdr TUI (dónde caen los worktrees) |
+| `~/.config/herdr-app/settings.json` | `herdr-app/settings.example.json` | App de herdr (worktrees, telemetría) |
 
 **Credenciales:** ninguna vive en este repo. `gh` usa el Keychain; las API keys van como
 variables de entorno en `fish/local.fish` leyendo de archivos `.env` con permisos `600`
@@ -143,6 +145,37 @@ estado: tus PRs y los que te piden revisar, con CI, reviews, commits nuevos desd
 vez que lo viste, y seguimiento de lo que se mergeó para releases. Una sola llamada GraphQL
 con tu sesión de `gh`. Se configura en `~/.config/prt/config.json` (alias de repos, PRs
 fijados a un tema, ocultos, notas).
+
+### herdr — `herdr-app/`, `herdr/`, `herdr-core/`
+[Herdr](https://herdr.dev) a prueba junto a tmux: la app de escritorio (y su app para el
+celular, que se conecta por SSH) y el TUI. Se enlaza archivo por archivo, porque el resto
+de `~/.config/herdr-app` es estado de la app.
+
+- **Layout `work`** (`herdr-app/layouts/work.json`): spaces y agentes a la izquierda (con
+  la lista de agentes dormidos debajo), pestañas arriba y el panel de PRs a la derecha.
+- **Atajos** (`herdr-app/keys.json`):
+
+  | Tecla | Acción |
+  |---|---|
+  | `cmd-w` | Buscador de repos (entiende los alias de `wm`); si el repo ya tiene space, abre otra pestaña ahí |
+  | `cmd-n` / `cmd-t` | Pestaña nueva con fish / space nuevo |
+  | `cmd-x` | Cerrar pestaña (pregunta si tiene un agente) |
+  | `cmd-shift-a` | Pestaña con el agente que toca según la carpeta (harness) |
+  | `cmd-shift-g` | Mostrar u ocultar el panel de PRs |
+
+- **Mods** (`herdr-app/mods/`):
+  - `prs`: el panel de PRs (Mis PRs · Reviewer · Releases) sobre `prt.py` del radar. Si
+    `~/.config/prt/config.json` trae `"planning": {"repo": …, "label": …}`, los PRs de ese
+    repo van en un sub-nodo al final de cada feature.
+  - `repos`: el buscador de `cmd-w`.
+  - `agent-sleep`: duerme agentes inactivos (Claude y pi) y los despierta con su
+    conversación. Copia de un mod de la comunidad con parches; ver su `UPSTREAM.md`.
+    Para pi necesita la extensión `herdr/pi/herdr-sleep-session.ts`.
+  - `safe-close`, `sheet-tabs-local`, `menu-local`: confirmación al cerrar una pestaña con
+    un agente, desde `cmd-x`, la ✕ o el menú contextual.
+- **TUI** (`herdr/`): plantilla de config y plugin de PRs (`herdr/plugins/prs`).
+- **Hooks de Claude** (`herdr/hooks/`) para el estado de los agentes en herdr, y
+  `herdr-core/config.toml` para que las terminales abran fish.
 
 ### Claude Code — `claude/`
 - `settings.example.json`: hooks del radar y de workmux, statusline, tema, modo de permisos.

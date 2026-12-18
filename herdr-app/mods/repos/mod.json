@@ -1,0 +1,5 @@
+{
+  "title": "Repos", "version": "0.1.0", "place": "none",
+  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 620, "height": 0.8 },
+  "palette": [{ "title": "Ir a un repo", "command": "mod.open", "args": { "name": "repos" }, "words": "repo space workspace worktree wm" }]
+}

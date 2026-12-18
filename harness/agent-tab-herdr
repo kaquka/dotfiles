@@ -1,0 +1,5 @@
+#!/bin/sh
+# herdr (TUI): pestaña nueva en la carpeta del pane activo, con el agente que le toca.
+H="${HERDR_BIN_PATH:-herdr}"
+pane=$("$H" tab create --focus | /usr/bin/jq -r '.result.root_pane.pane_id // empty')
+[ -n "$pane" ] && "$H" pane run "$pane" "$HOME/.config/harness/agent"

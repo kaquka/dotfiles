@@ -32,6 +32,14 @@
 !harness/
 !harness/harness-for
 !harness/map.example.conf
+!harness/agent
+!harness/agent-tab-herdr
+!herdr/
+!herdr/**
+!herdr-app/
+!herdr-app/**
+!herdr-core/
+!herdr-core/**
 !starship.toml
 
 # Machine-local / private (cada uno trae su .example versionado)
@@ -53,6 +61,10 @@ scripts/install-opencode-deps.sh
 *.bak-*
 *.backup*
 __pycache__/
+# herdr-app escribe estos en cada mod; *.orig son los originales de upstream antes del parche
+herdr-app/mods/*/jsconfig.json
+herdr-app/mods/*/*.d.ts
+*.orig
 *.pyc
 fish/fish_variables
 fish/completions/

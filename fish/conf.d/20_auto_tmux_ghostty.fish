@@ -10,6 +10,11 @@ if set -q SSH_TTY
     return
 end
 
+# Dentro de herdr (app o TUI) ya hay multiplexor
+if set -q HC_TERMINAL_ID; or set -q HERDR_ENV
+    return
+end
+
 if not command -q tmux
     return
 end

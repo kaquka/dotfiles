@@ -1,0 +1,24 @@
+id = "local.prs"
+name = "PRs"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Panel propio de PRs: Mis PRs, Reviewer y Releases"
+platforms = ["macos"]
+
+[[actions]]
+id = "popup"
+title = "PRs en popup"
+command = ["/bin/sh", "open.sh", "popup"]
+
+[[actions]]
+id = "side"
+title = "PRs en columna derecha"
+command = ["/bin/sh", "open.sh", "split"]
+
+[[panes]]
+id = "board"
+title = "PRs"
+placement = "popup"
+width = "70%"
+height = "85%"
+command = ["/usr/bin/python3", "board.py"]

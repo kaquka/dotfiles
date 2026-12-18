@@ -1,0 +1,6 @@
+#!/bin/sh
+# Arranca en la carpeta actual el agente que le toca según map.conf (ver harness-for).
+# Uso: agent [args extra]. Sirve como comando de herdr, tmux o a mano.
+cmd=$("$HOME/.config/harness/harness-for" "$PWD")
+# shellcheck disable=SC2086  # map.conf puede traer argumentos: "pi --modelo x"
+exec $cmd "$@"

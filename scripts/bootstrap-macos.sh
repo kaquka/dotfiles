@@ -52,6 +52,8 @@ seed_local_files() {
   seed_local "${ROOT}/prt/config.example.json" "${HOME}/.config/prt/config.json"
   seed_local "${ROOT}/harness/map.example.conf" "${ROOT}/harness/map.conf"
   seed_local "${ROOT}/workmux/config.example.yaml" "${HOME}/.config/workmux/config.yaml"
+  seed_local "${ROOT}/herdr/config.example.toml" "${HOME}/.config/herdr/config.toml"
+  seed_local "${ROOT}/herdr-app/settings.example.json" "${HOME}/.config/herdr-app/settings.json"
 }
 
 run_script() {

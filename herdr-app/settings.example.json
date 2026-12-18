@@ -1,0 +1,7 @@
+{
+  "telemetry": false,
+  "worktrees": {
+    "directory": "~/dev/_wt"
+  },
+  "appearance": "dark"
+}
